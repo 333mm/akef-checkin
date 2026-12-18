@@ -129,7 +129,7 @@ async function main() {
     }
 
     const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
-    if (webhookUrl) {
+    if (webhookUrl && results.some(r => r.includes("❌") || r.includes("⚠️"))) {
         console.log("\nSending webhook to Discord...");
         await sendDiscordWebhook(webhookUrl, results);
     } else {

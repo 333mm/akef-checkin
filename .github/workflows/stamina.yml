@@ -1,0 +1,37 @@
+name: Endfield sanity state
+
+on:
+  schedule:
+    - cron: "12,42 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stamina-state
+  cancel-in-progress: false
+
+jobs:
+  stamina:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+      - name: Fetch sanity state
+        run: bun run src/stamina.ts
+        env:
+          SKPORT_TOKENS: ${{ secrets.SKPORT_TOKENS }}
+      - name: Commit state if changed
+        run: |
+          if git diff --quiet -- stamina-state.json && [ -z "$(git status --porcelain -- stamina-state.json)" ]; then
+            echo "No change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add stamina-state.json
+          git commit -m "Update Endfield sanity state"
+          git push

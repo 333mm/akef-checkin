@@ -1,6 +1,8 @@
 // Fetches Endfield sanity from SKPORT card detail and records
-// stamina-state.json. The file is only rewritten when the predicted
-// full time moves materially, so scheduled runs rarely create commits.
+// stamina-state.json. The file is rewritten when the predicted full
+// time moves materially, or as a freshness heartbeat once the previous
+// checked_at is over two hours old, so readers can tell how fresh the
+// value is even when scheduled runs are thinned by GitHub.
 import { existsSync, readFileSync, writeFileSync } from "fs";
 import { performAuthFlow, generateSignV2 } from "./auth";
 import { BASE_HEADERS, PLATFORM, VNAME } from "./constants";
@@ -22,7 +24,9 @@ function writeState(state: Record<string, unknown>) {
     const sameFull = prev && state.full_at && prev.full_at &&
         Math.abs(Date.parse(state.full_at as string) - Date.parse(prev.full_at as string)) < 10 * 60 * 1000;
     const sameError = prev && state.error && prev.error === state.error;
-    if (sameFull || sameError) {
+    const stale = !prev?.checked_at ||
+        Date.now() - Date.parse(prev.checked_at as string) > 2 * 60 * 60 * 1000;
+    if ((sameFull && !stale) || sameError) {
         console.log("No material change; state file left as-is.");
         return;
     }

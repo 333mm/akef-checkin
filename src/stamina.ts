@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, writeFileSync } from "fs";
 import { performAuthFlow, generateSignV2 } from "./auth";
 import { BASE_HEADERS, PLATFORM, VNAME } from "./constants";
+import { fetchWithTimeout } from "./fetch";
 
 const STATE_FILE = "stamina-state.json";
 const REGEN_SECONDS = 432; // 7m12s per sanity
@@ -23,10 +24,10 @@ function writeState(state: Record<string, unknown>) {
     }
     const sameFull = prev && state.full_at && prev.full_at &&
         Math.abs(Date.parse(state.full_at as string) - Date.parse(prev.full_at as string)) < 10 * 60 * 1000;
-    const sameError = prev && state.error && prev.error === state.error;
+    const sameError = prev && state.error && prev.error === state.error && prev.error_detail === state.error_detail;
     const stale = !prev?.checked_at ||
         Date.now() - Date.parse(prev.checked_at as string) > 2 * 60 * 60 * 1000;
-    if ((sameFull && !stale) || sameError) {
+    if ((sameFull && !stale) || (sameError && !stale)) {
         console.log("No material change; state file left as-is.");
         return;
     }
@@ -58,7 +59,7 @@ async function main() {
         "dId": "",
     };
 
-    const response = await fetch(`https://zonai.skport.com${path}`, { method: "GET", headers });
+    const response = await fetchWithTimeout(`https://zonai.skport.com${path}`, { method: "GET", headers });
     const data = await response.json() as {
         code: number;
         message?: string;
@@ -87,10 +88,13 @@ async function main() {
 }
 
 main().catch((error) => {
+    const detail = (error instanceof Error ? error.message : String(error)).slice(0, 300);
     writeState({
         game: "endfield",
         checked_at: new Date().toISOString(),
         error: "fetch_failed",
+        error_detail: detail,
     });
-    console.error(error instanceof Error ? error.message : String(error));
+    console.error(detail);
+    process.exitCode = 1;
 });

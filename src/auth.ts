@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { APP_CODE, BASE_HEADERS, PLATFORM, URLS, VNAME } from "./constants";
+import { fetchWithTimeout } from "./fetch";
 
 export interface AuthResult {
     cred: string;
@@ -60,7 +61,7 @@ export function generateSignV2(
 // ─── Auth Steps ───────────────────────────────────────────────────
 
 async function getOAuthCode(accountToken: string): Promise<string> {
-    const response = await fetch(URLS.GRANT, {
+    const response = await fetchWithTimeout(URLS.GRANT, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token: accountToken, appCode: APP_CODE, type: 0 }),
@@ -73,7 +74,7 @@ async function getOAuthCode(accountToken: string): Promise<string> {
 }
 
 async function generateCred(oauthCode: string): Promise<{ cred: string }> {
-    const response = await fetch(URLS.GENERATE_CRED, {
+    const response = await fetchWithTimeout(URLS.GENERATE_CRED, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -92,7 +93,7 @@ async function generateCred(oauthCode: string): Promise<{ cred: string }> {
 
 async function getSignToken(cred: string): Promise<string> {
     const timestamp = String(Math.floor(Date.now() / 1000));
-    const response = await fetch(URLS.REFRESH_TOKEN, {
+    const response = await fetchWithTimeout(URLS.REFRESH_TOKEN, {
         method: "GET",
         headers: {
             ...BASE_HEADERS,
@@ -114,7 +115,7 @@ async function getPlayerBinding(cred: string, signToken: string): Promise<string
     const timestamp = String(Math.floor(Date.now() / 1000));
     const path = "/api/v1/game/player/binding";
     const sign = generateSignV2(path, timestamp, PLATFORM, VNAME, signToken);
-    const response = await fetch(URLS.BINDING, {
+    const response = await fetchWithTimeout(URLS.BINDING, {
         method: "GET",
         headers: {
             ...BASE_HEADERS,

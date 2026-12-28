@@ -1,6 +1,7 @@
 import { performAuthFlow, generateSignV2 } from "./auth";
 import { sendDiscordWebhook } from "./discord";
 import { BASE_HEADERS, PLATFORM, URLS, VNAME } from "./constants";
+import { fetchWithTimeout } from "./fetch";
 
 // ─── Types ────────────────────────────────────────────────────────
 
@@ -51,7 +52,7 @@ async function performCheckin(config: AccountConfig): Promise<string> {
     };
 
     try {
-        const response = await fetch(URLS.ATTENDANCE, { method: "POST", headers });
+        const response = await fetchWithTimeout(URLS.ATTENDANCE, { method: "POST", headers });
         const data = await response.json() as AttendanceResponse;
 
         let resultMsg = `**Endfield:** Check-in for \`${accountName}\``;
@@ -137,6 +138,13 @@ async function main() {
     }
 
     console.log("Done!");
+
+    if (results.some(r => r.includes("❌") || r.includes("⚠️"))) {
+        process.exitCode = 1;
+    }
 }
 
-main().catch(console.error);
+main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+});

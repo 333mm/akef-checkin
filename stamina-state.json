@@ -1,8 +1,8 @@
 {
   "game": "endfield",
-  "current": 85,
+  "current": 128,
   "max": 360,
   "regen_seconds_per_unit": 432,
-  "checked_at": "2026-12-30T19:26:14.117Z",
-  "full_at": "2027-01-01T04:26:13.000Z"
+  "checked_at": "2026-12-31T00:39:14.163Z",
+  "full_at": "2027-01-01T04:29:37.000Z"
 }
